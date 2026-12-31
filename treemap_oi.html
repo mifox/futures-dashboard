@@ -1,0 +1,150 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>期货品种持仓名义额 Treemap</title>
+<style>
+body{background:#0d1017;color:#c8ced9;font-family:"PingFang SC","Microsoft YaHei",sans-serif;margin:0;padding:20px 24px}
+h1{font-size:20px;color:#e8ecf2;margin:0 0 4px}
+.sub{color:#6b7280;font-size:13px;margin-bottom:14px}
+.sub a{color:#5aa0ff;text-decoration:none}
+#legend{margin-bottom:12px;font-size:12px}
+.chip{display:inline-block;margin:2px 8px 2px 0;padding:3px 12px;border-radius:16px;cursor:pointer;
+  border:1px solid #333b4a;background:#1a1f2b;color:#c8ced9;user-select:none}
+.chip.off{opacity:.35}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+#wrap{position:relative}
+svg{display:block;width:100%;height:auto;background:#12151d;border:1px solid #232833;border-radius:8px}
+#tip{position:fixed;display:none;background:#1e2430;border:1px solid #3a4356;border-radius:8px;
+  padding:10px 14px;font-size:13px;pointer-events:none;z-index:10;line-height:1.7;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#tip b{color:#fff} #tip .big{font-size:17px;color:#5aa0ff;font-weight:600}
+</style></head><body>
+<h1>期货品种持仓名义额 Treemap</h1>
+<div class="sub">交易日 <b id="td"></b> · 全市场合计 <b id="tt"></b> 元 · 面积 ∝ 指标值,颜色 = 产业链大类,点击色块查看品种 · <a href="./treemap.html">按成交额 →</a> · <a href="./">返回品种图鉴</a></div>
+<div id="legend"></div>
+<div id="wrap"><svg id="tm"></svg></div>
+<div id="tip"></div>
+<script>
+const DATA = [{"s":"IM","cn":"中证1000股指","chain":"金融","exch":"中金所","to":574567713200.0},{"s":"T","cn":"10年国债","chain":"金融","exch":"中金所","to":433774722150.0},{"s":"IC","cn":"中证500股指","chain":"金融","exch":"中金所","to":338774501880.0},{"s":"IF","cn":"沪深300股指","chain":"金融","exch":"中金所","to":329686714020.0},{"s":"TL","cn":"30年国债","chain":"金融","exch":"中金所","to":281633026800.0},{"s":"CU","cn":"铜","chain":"有色","exch":"上期所","to":279037215000.0},{"s":"AU","cn":"黄金","chain":"有色","exch":"上期所","to":264973715360.0},{"s":"TF","cn":"5年国债","chain":"金融","exch":"中金所","to":248481196700.0},{"s":"TS","cn":"2年国债","chain":"金融","exch":"中金所","to":177576079360.0},{"s":"M","cn":"豆粕","chain":"农产","exch":"大商所","to":129807753610.0},{"s":"LH","cn":"生猪","chain":"农产","exch":"大商所","to":97607886160.0},{"s":"P","cn":"棕榈油","chain":"农产","exch":"大商所","to":92239942600.0},{"s":"CF","cn":"棉花","chain":"农产","exch":"郑商所","to":90874363525.0},{"s":"Y","cn":"豆油","chain":"农产","exch":"大商所","to":87444478540.0},{"s":"AG","cn":"白银","chain":"有色","exch":"上期所","to":85529539545.0},{"s":"AL","cn":"铝","chain":"有色","exch":"上期所","to":83017717475.0},{"s":"I","cn":"铁矿石","chain":"黑色","exch":"大商所","to":79185642800.0},{"s":"RB","cn":"螺纹钢","chain":"黑色","exch":"上期所","to":77856457940.0},{"s":"IH","cn":"上证50股指","chain":"金融","exch":"中金所","to":74479560060.0},{"s":"MA","cn":"甲醇","chain":"化工","exch":"郑商所","to":69469549550.0},{"s":"HC","cn":"热轧卷板","chain":"黑色","exch":"上期所","to":66460432880.0},{"s":"C","cn":"玉米","chain":"农产","exch":"大商所","to":58249384430.0},{"s":"TA","cn":"PTA","chain":"化工","exch":"郑商所","to":56971983830.0},{"s":"JM","cn":"焦煤","chain":"黑色","exch":"大商所","to":51065485500.0},{"s":"SR","cn":"白糖","chain":"农产","exch":"郑商所","to":49747821460.0},{"s":"LC","cn":"碳酸锂","chain":"有色","exch":"广期所","to":49236177180.0},{"s":"EG","cn":"乙二醇","chain":"化工","exch":"大商所","to":48401369200.0},{"s":"NI","cn":"镍","chain":"有色","exch":"上期所","to":47837679770.0},{"s":"PP","cn":"聚丙烯","chain":"化工","exch":"大商所","to":46730287270.0},{"s":"OI","cn":"菜油","chain":"农产","exch":"郑商所","to":43218534080.0},{"s":"SA","cn":"纯碱","chain":"化工","exch":"郑商所","to":40598232740.0},{"s":"V","cn":"聚氯乙烯","chain":"化工","exch":"大商所","to":37658069525.0},{"s":"FG","cn":"玻璃","chain":"建材","exch":"郑商所","to":37176587640.0},{"s":"SC","cn":"原油","chain":"能源","exch":"上期能源","to":31633401400.0},{"s":"L","cn":"塑料(LLDPE)","chain":"化工","exch":"大商所","to":30917988085.0},{"s":"NR","cn":"20号胶","chain":"化工","exch":"上期能源","to":30475084000.0},{"s":"RM","cn":"菜粕","chain":"农产","exch":"郑商所","to":27089103170.0},{"s":"A","cn":"豆一","chain":"农产","exch":"大商所","to":25616343280.0},{"s":"SN","cn":"锡","chain":"有色","exch":"上期所","to":25551952970.0},{"s":"RU","cn":"天然橡胶","chain":"化工","exch":"上期所","to":24822089025.0},{"s":"ZN","cn":"锌","chain":"有色","exch":"上期所","to":24466252050.0},{"s":"PG","cn":"液化石油气","chain":"能源","exch":"大商所","to":22780768400.0},{"s":"EB","cn":"苯乙烯","chain":"化工","exch":"大商所","to":21393463850.0},{"s":"AO","cn":"氧化铝","chain":"有色","exch":"上期所","to":21378686380.0},{"s":"SP","cn":"漂针浆","chain":"化工","exch":"上期所","to":21077765700.0},{"s":"SH","cn":"烧碱","chain":"化工","exch":"郑商所","to":19467532740.0},{"s":"PS","cn":"多晶硅","chain":"有色","exch":"广期所","to":19016676585.0},{"s":"BR","cn":"丁二烯橡胶","chain":"化工","exch":"上期所","to":18483580050.0},{"s":"JD","cn":"鸡蛋","chain":"农产","exch":"大商所","to":18175444310.0},{"s":"BU","cn":"石油沥青","chain":"能源","exch":"上期所","to":17874770090.0},{"s":"UR","cn":"尿素","chain":"化工","exch":"郑商所","to":17456391020.0},{"s":"AP","cn":"苹果","chain":"农产","exch":"郑商所","to":16906250110.0},{"s":"SM","cn":"锰硅","chain":"黑色","exch":"郑商所","to":16534401160.0},{"s":"SI","cn":"工业硅","chain":"有色","exch":"广期所","to":15594467350.0},{"s":"PK","cn":"花生","chain":"农产","exch":"郑商所","to":15560787890.0},{"s":"CJ","cn":"红枣","chain":"农产","exch":"郑商所","to":14768356725.0},{"s":"FB","cn":"纤维板","chain":"建材","exch":"大商所","to":14453657000.0},{"s":"B","cn":"豆二","chain":"农产","exch":"大商所","to":14173028490.0},{"s":"J","cn":"焦炭","chain":"黑色","exch":"大商所","to":12311577300.0},{"s":"SS","cn":"不锈钢","chain":"黑色","exch":"上期所","to":11933220725.0},{"s":"SF","cn":"硅铁","chain":"黑色","exch":"郑商所","to":11673844180.0},{"s":"CS","cn":"玉米淀粉","chain":"农产","exch":"大商所","to":10582856390.0},{"s":"PX","cn":"对二甲苯","chain":"化工","exch":"郑商所","to":10369510630.0},{"s":"PR","cn":"瓶片","chain":"化工","exch":"郑商所","to":9666452520.0},{"s":"BZ","cn":"纯苯","chain":"化工","exch":"大商所","to":9546383730.0},{"s":"PF","cn":"短纤","chain":"化工","exch":"郑商所","to":9505593860.0},{"s":"PB","cn":"铅","chain":"有色","exch":"上期所","to":9401151175.0},{"s":"PL","cn":"丙烯","chain":"化工","exch":"郑商所","to":9322131360.0},{"s":"FU","cn":"燃料油","chain":"能源","exch":"上期所","to":9202472470.0},{"s":"PT","cn":"铂","chain":"有色","exch":"广期所","to":8894998050.0},{"s":"EC","cn":"集运指数(欧线)","chain":"航运","exch":"上期能源","to":6939844300.0},{"s":"BC","cn":"国际铜","chain":"有色","exch":"上期能源","to":5660920100.0},{"s":"LU","cn":"低硫燃料油","chain":"能源","exch":"上期能源","to":4676739870.0},{"s":"PD","cn":"钯","chain":"有色","exch":"广期所","to":4246089250.0},{"s":"OP","cn":"胶版印刷纸","chain":"化工","exch":"上期所","to":3444927680.0},{"s":"CM","cn":"瓦楞原纸","chain":"建材","exch":"上期所","to":3422082000.0},{"s":"AD","cn":"铸造铝合金","chain":"有色","exch":"上期所","to":3080119950.0},{"s":"SO","cn":"葵花籽油","chain":"农产","exch":"郑商所","to":2890881080.0},{"s":"CY","cn":"棉纱","chain":"农产","exch":"郑商所","to":2199620250.0},{"s":"LI","cn":"氢氧化锂","chain":"有色","exch":"广期所","to":1821806540.0},{"s":"LG","cn":"原木","chain":"农产","exch":"大商所","to":1300049415.0},{"s":"RR","cn":"粳米","chain":"农产","exch":"大商所","to":918530110.0},{"s":"RS","cn":"油菜籽","chain":"农产","exch":"郑商所","to":912622520.0},{"s":"PP_F","cn":"聚丙烯月均价","chain":"化工","exch":"大商所","to":512891330.0},{"s":"L_F","cn":"聚乙烯月均价","chain":"化工","exch":"大商所","to":359611505.0},{"s":"V_F","cn":"聚氯乙烯月均价","chain":"化工","exch":"大商所","to":253753415.0},{"s":"BB","cn":"胶合板","chain":"建材","exch":"大商所","to":17020925.0},{"s":"ZC","cn":"动力煤","chain":"能源","exch":"郑商所","to":973020.0},{"s":"WR","cn":"线材","chain":"黑色","exch":"上期所","to":917970.0},{"s":"PM","cn":"普麦","chain":"农产","exch":"郑商所","to":909450.0},{"s":"JR","cn":"粳稻谷","chain":"农产","exch":"郑商所","to":321360.0},{"s":"LR","cn":"晚籼稻","chain":"农产","exch":"郑商所","to":290000.0}];
+const CHAIN_COLOR = {
+  '黑色':'#5a78c4','有色':'#c4883c','能源':'#b05252','化工':'#4a8a9c',
+  '农产':'#4a8a5a','建材':'#8a8a94','金融':'#7a5cb0','航运':'#3c8a8a','其他':'#666'
+};
+const W = 1600, H = 1100, PAD = 2;
+let hidden = new Set();
+
+function squarify(items, x, y, w, h, out){
+  // 标准 squarified 算法: 贪心沿短边铺行, 每加入一个元素仅当最差长宽比改善才继续
+  const worst = row => {
+    let s = 0, mx = 0, mn = Infinity;
+    for(const it of row){ s += it._area; if(it._area > mx) mx = it._area; if(it._area < mn) mn = it._area; }
+    const s2 = s * s, r = s * s;
+    return Math.max((mx * r) / (s2 ? s * s : 1) / s, 0) ; // placeholder
+  };
+  const rowWorst = (row, side) => {
+    let s = 0, mx = 0, mn = Infinity;
+    for(const it of row){ s += it._area; if(it._area > mx) mx = it._area; if(it._area < mn) mn = it._area; }
+    if(s <= 0) return Infinity;
+    return Math.max(side * side * mx / (s * s), s * s / (side * side * mn));
+  };
+  if(!items.length) return;
+  const horiz = w >= h;
+  const side = horiz ? h : w;   // 条带垂直于短边的长度 = 另一边
+  const row = [items[0]];
+  let cur = rowWorst(row, side);
+  for(let i = 1; i < items.length; i++){
+    const trial = row.concat([items[i]]);
+    const t = rowWorst(trial, side);
+    if(t > cur) break;
+    row.push(items[i]); cur = t;
+  }
+  const sArea = row.reduce((a, b) => a + b._area, 0);
+  const band = sArea / side;   // 条带厚度
+  if(horiz){
+    let cy = y;
+    for(const it of row){
+      const bh = it._area / band;
+      out.push({r: it, x, y: cy, w: band, h: bh}); cy += bh;
+    }
+    squarify(items.slice(row.length), x + band, y, w - band, h, out);
+  } else {
+    let cx = x;
+    for(const it of row){
+      const bw = it._area / band;
+      out.push({r: it, x: cx, y, w: bw, h: band}); cx += bw;
+    }
+    squarify(items.slice(row.length), x, y + band, w, h - band, out);
+  }
+}
+
+function fmtTo(x){
+  if(x >= 1e8) return (x/1e8).toFixed(1) + ' 亿';
+  if(x >= 1e4) return (x/1e4).toFixed(1) + ' 万';
+  return x.toFixed(0) + ' 元';
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+
+function render(){
+  const act = DATA.filter(d => !hidden.has(d.chain));
+  const totalA = act.reduce((a,b)=>a+b.to, 0);
+  // 面积分配: 按屏幕占比 × 画布
+  for(const d of act) d._area = d.to / totalA * W * H;
+  const rects = [];
+  squarify(act, 0, 0, W, H, rects);
+  const svg = document.getElementById('tm');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.style.aspectRatio = `${W} / ${H}`;
+  let parts = [];
+  for(const {r, x, y, w, h} of rects){
+    const col = CHAIN_COLOR[r.chain] || CHAIN_COLOR['其他'];
+    if(w < 2 || h < 2) continue;
+    parts.push(`<rect x="${x+PAD/2}" y="${y+PAD/2}" width="${w-PAD}" height="${h-PAD}" rx="4" fill="${col}" fill-opacity=".78" stroke="#0d1017" stroke-width="2" data-s="${r.s}" style="cursor:pointer"><title>${r.s} ${r.cn} ${fmtTo(r.to)}</title></rect>`);
+    // 标签: 面积足够时显示
+    if(w > 62 && h > 26){
+      const fs = Math.min(17, Math.max(11, Math.sqrt(w*h)/9));
+      parts.push(`<text x="${x+8}" y="${y+8+fs}" font-size="${fs}" fill="#0d1017" font-weight="700" pointer-events="none">${r.s}</text>`);
+      if(w > 100 && h > 46)
+        parts.push(`<text x="${x+8}" y="${y+8+fs*2.2}" font-size="${fs*0.78}" fill="#0d1017" pointer-events="none">${esc(r.cn)}</text>`);
+      if(w > 120 && h > 68)
+        parts.push(`<text x="${x+8}" y="${y+8+fs*3.4}" font-size="${fs*0.68}" fill="#0d1017" fill-opacity=".75" pointer-events="none">${fmtTo(r.to)}</text>`);
+    }
+  }
+  svg.innerHTML = parts.join('');
+  // 交互
+  const tip = document.getElementById('tip');
+  svg.querySelectorAll('rect[data-s]').forEach(rc => {
+    const d = DATA.find(v => v.s === rc.getAttribute('data-s'));
+    rc.addEventListener('mousemove', e => {
+      tip.style.display = 'block';
+      tip.style.left = Math.min(e.clientX + 14, innerWidth - 240) + 'px';
+      tip.style.top = (e.clientY + 14) + 'px';
+      tip.innerHTML = `<b>${d.s}</b> ${d.cn} <span style="color:#8a93a6">· ${d.exch}</span><br>` +
+        `<span class="big">${fmtTo(d.to)}</span><br>` +
+        `大类: ${d.chain} · 占比: ${(d.to/totalA*100).toFixed(1)}%`;
+    });
+    rc.addEventListener('mouseleave', () => tip.style.display = 'none');
+    rc.addEventListener('click', () => location.href = './?focus=' + d.s);
+  });
+}
+
+// 图例
+(function(){
+  const chains = [...new Set(DATA.map(d => d.chain))];
+  const lg = document.getElementById('legend');
+  let sumByChain = {};
+  for(const d of DATA) sumByChain[d.chain] = (sumByChain[d.chain]||0) + d.to;
+  chains.sort((a,b) => sumByChain[b] - sumByChain[a]);
+  lg.innerHTML = chains.map(c => {
+    const col = CHAIN_COLOR[c] || CHAIN_COLOR['其他'];
+    return `<span class="chip" data-c="${c}"><i style="background:${col}"></i>${c} <span style="color:#6b7280">${fmtTo(sumByChain[c])}</span></span>`;
+  }).join('');
+  lg.querySelectorAll('.chip').forEach(ch => ch.onclick = () => {
+    const c = ch.getAttribute('data-c');
+    hidden.has(c) ? hidden.delete(c) : hidden.add(c);
+    ch.classList.toggle('off');
+    render();
+  });
+})();
+document.getElementById('tt').textContent = DATA.reduce((a,b)=>a+b.to,0).toLocaleString('zh-CN', {maximumFractionDigits:0});
+document.getElementById('td').textContent = '2026-12-28';
+render();
+</script>
+</body></html>

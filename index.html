@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中国期货品种图鉴 · 产业链全景</title>
+<script src="data.js"></script>
+<style>
+:root{
+  --bg:#0f1419; --panel:#171d26; --panel2:#1d2530; --line:#2a3441;
+  --text:#dde3ea; --dim:#8b98a8; --accent:#4fc3f7; --gold:#e6c15c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;}
+header{padding:22px 28px 14px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#141b24,#0f1419);}
+header h1{font-size:22px;letter-spacing:1px}
+header h1 span{color:var(--accent)}
+header .sub{color:var(--dim);margin-top:4px;font-size:13px}
+header .navs{position:absolute;right:28px;top:22px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 420px)}
+header .navlink{font-size:13px;color:var(--accent);
+  text-decoration:none;border:1px solid var(--accent);border-radius:20px;padding:5px 14px;opacity:.85;white-space:nowrap}
+header .navlink:hover{opacity:1;background:rgba(90,160,255,.12)}
+.layout{display:flex;min-height:calc(100vh - 90px)}
+/* ---- 左侧产业链 ---- */
+#side{width:340px;flex-shrink:0;border-right:1px solid var(--line);padding:16px;overflow-y:auto;max-height:calc(100vh - 90px)}
+.chain-block{margin-bottom:14px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.chain-head{padding:9px 12px;cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600}
+.chain-head .dot{width:9px;height:9px;border-radius:50%}
+.chain-head .cnt{margin-left:auto;color:var(--dim);font-weight:400;font-size:12px}
+.chain-body{display:none;padding:4px 10px 10px}
+.chain-block.open .chain-body{display:block}
+.chain-desc{color:var(--dim);font-size:12px;padding:2px 2px 8px;border-bottom:1px dashed var(--line);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:2px 10px;
+  cursor:pointer;font-size:12px;transition:.15s;white-space:nowrap}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip.active{background:var(--accent);color:#08222e;border-color:var(--accent);font-weight:600}
+.chip.delisted{opacity:.45}
+/* ---- 右侧主区 ---- */
+#main{flex:1;padding:20px 26px;overflow-y:auto;max-height:calc(100vh - 90px)}
+.toolbar{display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.toolbar input{background:var(--panel);border:1px solid var(--line);color:var(--text);
+  border-radius:8px;padding:7px 12px;width:280px;outline:none}
+.toolbar input:focus{border-color:var(--accent)}
+.toolbar label{color:var(--dim);font-size:13px;user-select:none;cursor:pointer}
+/* ---- 缩略图与时间范围 ---- */
+.rng{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.rng label{padding:4px 10px;font-size:12px;color:var(--dim);cursor:pointer;user-select:none;border-right:1px solid var(--line);transition:.12s}
+.rng label:last-child{border-right:none}
+.rng label:hover{color:var(--accent)}
+.rng label.on{background:var(--accent);color:#08222e;font-weight:600}
+/* ---- 排序与过滤 ---- */
+.toolbar select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;outline:none;cursor:pointer}
+.toolbar select:hover{border-color:var(--accent)}
+.fgroup{display:inline-flex;align-items:center;gap:4px}
+.fgroup .flab{color:var(--dim);font-size:12px;user-select:none}
+.ftag{font-size:12px;padding:3px 9px;border-radius:12px;border:1px solid var(--line);color:var(--dim);cursor:pointer;user-select:none;transition:.12s}
+.ftag:hover{color:var(--accent);border-color:var(--accent)}
+.ftag.on{background:var(--accent);color:#08222e;border-color:var(--accent);font-weight:600}
+.spark{width:100%;height:34px;display:block;margin-top:6px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;transition:.15s;position:relative}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card.active{border-color:var(--gold)}
+.card .sym{font-size:16px;font-weight:700}
+.card .cn{color:var(--dim);font-size:12px;margin-left:6px}
+.card .px{margin-top:6px;font-size:15px;font-variant-numeric:tabular-nums}
+.card .meta{color:var(--dim);font-size:11px;margin-top:4px}
+.badge{display:inline-block;font-size:10px;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:2px}
+.badge.del{background:#5a2b2b;color:#e8a0a0}
+.badge.cut{background:#4a3a1e;color:#f0c674}
+.badge.ch{position:absolute;top:10px;right:10px;padding:1px 7px;border-radius:9px;font-size:10px;color:#0b0f14;font-weight:600}
+/* ---- 详情弹窗 ---- */
+#mask{position:fixed;inset:0;background:rgba(5,8,12,.62);backdrop-filter:blur(2px);display:none;z-index:50}
+#mask.show{display:block}
+#detail{position:fixed;left:50%;top:6vh;transform:translateX(-50%);width:min(920px,92vw);max-height:86vh;overflow-y:auto;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 26px;display:none;z-index:51;
+  box-shadow:0 18px 60px rgba(0,0,0,.55)}
+#detail.show{display:block}
+#detail .close{position:absolute;top:12px;right:14px;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--dim);font-size:16px;line-height:28px;text-align:center;cursor:pointer;user-select:none}
+#detail .close:hover{color:var(--accent);border-color:var(--accent)}
+#detail h2{font-size:19px;margin-bottom:2px;padding-right:40px}
+#detail h2 .cn{color:var(--dim);font-weight:400;font-size:14px;margin-left:8px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:14px 0}
+.kv .item{background:var(--panel2);border-radius:8px;padding:8px 12px}
+.kv .k{color:var(--dim);font-size:11px}
+.kv .v{font-size:14px;font-variant-numeric:tabular-nums;margin-top:1px}
+#chart{width:100%;height:220px;margin-top:6px}
+.deps{margin-top:16px}
+.ths-sec{margin-top:18px;border-top:1px solid rgba(255,255,255,.08);padding-top:14px}
+.ths-sec h3{font-size:14px;color:var(--text);margin-bottom:10px}
+.ths-src{font-size:11px;color:var(--dim);font-weight:normal;margin-left:8px}
+.ths-intro{background:rgba(90,160,255,.06);border-left:3px solid #5aa0ff;border-radius:0 8px 8px 0;padding:10px 14px;margin-bottom:12px}
+.ths-intro .ik{color:#5aa0ff;font-size:12px;font-weight:600;margin-top:6px}
+.ths-intro .ik:first-child{margin-top:0}
+.ths-intro .iv{color:var(--text);font-size:13px;line-height:1.7;margin-top:2px}
+.deps h3{font-size:13px;color:var(--dim);margin-bottom:8px}
+.deps .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.arrow{color:var(--dim)}
+#empty{color:var(--dim);text-align:center;padding:60px 0}
+footer{padding:14px 28px;color:#5b6774;font-size:12px;border-top:1px solid var(--line)}
+@media(max-width:900px){.layout{flex-direction:column}#side{width:100%;max-height:none;border-right:none}}
+</style>
+</head>
+<body>
+<header style="position:relative">
+  <h1>中国期货品种图鉴 <span>·</span> 产业链全景</h1>
+  <div class="sub">数据来源:factorlab bundle futures.h5(99 指数连续日线)· 点击品种查看基本信息与价格走势,左侧按产业链上下游组织</div>
+  <div class="navs">
+  <a class="navlink" href="./treemap.html">成交额 Treemap →</a>
+  <a class="navlink" href="./treemap_oi.html">持仓 Treemap →</a>
+  <a class="navlink" href="./graph.html">产业链图谱 →</a>
+  <a class="navlink" href="./lhcost.html">生猪养殖利润 →</a>
+  <a class="navlink" href="./eggcost.html">鸡蛋养殖利润 →</a>
+  <a class="navlink" href="./lccost.html">碳酸锂利润 →</a>
+  </div>
+</header>
+<div class="layout">
+  <div id="side"></div>
+  <div id="main">
+    <div class="toolbar">
+      <input id="q" placeholder="搜索代码或中文名,如 CU / 螺纹钢">
+      <label><input type="checkbox" id="hideDelisted" checked> 隐藏已退市品种</label>
+      <label><input type="checkbox" id="hideZero" checked> 隐藏零成交品种</label>
+      <span class="rng" id="rangeGroup">
+        <label data-r="all" class="on">整体</label>
+        <label data-r="8">近8年</label>
+        <label data-r="4">近4年</label>
+        <label data-r="2">近2年</label>
+        <label data-r="1">近1年</label>
+      </span>
+      <span class="fgroup"><span class="flab">排序</span>
+        <select id="sortBy">
+          <option value="code">代码 A→Z</option>
+          <option value="cn">中文名称</option>
+          <option value="chain">按大类品种</option>
+          <option value="exch">按交易所</option>
+          <option value="turnover">按成交额(最新日)</option>
+        </select>
+      </span>
+      <span class="fgroup"><span class="flab">交易所</span><span id="fexch"></span></span>
+      <span class="fgroup"><span class="flab">大类</span><span id="fchain"></span></span>
+      <span id="stat" style="color:var(--dim);font-size:12px"></span>
+    </div>
+    <div id="grid"></div>
+    <div id="empty" style="display:none">没有匹配的品种</div>
+  </div>
+</div>
+<div id="mask"></div>
+<div id="detail"></div>
+<footer>共 100 个 99 连续品种 · 数据截至 <span id="fdate"></span> · futurebasic 静态站,直接打开 index.html 即可</footer>
+
+<script>
+const D = window.DATA;
+const syms = Object.keys(D.prods).sort();
+const chainOrder = Object.keys(D.chains);
+const lastDate = Math.max(...syms.map(s=>D.prods[s].last));
+document.getElementById('fdate').textContent = fmtDate(lastDate);
+
+function fmtDate(d){ d=String(d); return d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8); }
+function fmtNum(x){ if(x==null) return '—';
+  if(Math.abs(x)>=1e6) return (x/1e6).toFixed(2)+'百万';
+  if(Math.abs(x)>=1e4) return (x/1e4).toFixed(2)+'万';
+  return String(+x.toFixed(4)); }
+function fmtPct(x){ return x==null?'—':(x*100).toFixed(1)+'%'; }
+function isDelisted(s){ const p=D.prods[s]; return p.ndays>0 && p.last < lastDate-30; }
+
+/* ============ 左侧产业链导航 ============ */
+function buildSide(){
+  const side=document.getElementById('side'); side.innerHTML='';
+  const groups={};
+  for(const s of syms){ const c=D.prods[s].chain; (groups[c]=groups[c]||[]).push(s); }
+  for(const ck of chainOrder){
+    const list=groups[ck]; if(!list) continue;
+    const ch=D.chains[ck];
+    const blk=document.createElement('div'); blk.className='chain-block'+(ck==='黑色'?' open':'');
+    blk.innerHTML=`<div class="chain-head"><span class="dot" style="background:${ch.color}"></span>${ch.name}<span class="cnt">${list.length}</span></div>`;
+    const body=document.createElement('div'); body.className='chain-body';
+    body.innerHTML=`<div class="chain-desc">${ch.desc}</div>`;
+    const chips=document.createElement('div'); chips.className='chips';
+    for(const s of list.sort()){
+      const p=D.prods[s];
+      const c=document.createElement('span');
+      c.className='chip'+(isDelisted(s)?' delisted':'');
+      c.dataset.sym=s; c.textContent=`${s} ${p.cn}`;
+      c.onclick=()=>select(s);
+      chips.appendChild(c);
+    }
+    body.appendChild(chips); blk.appendChild(body);
+    blk.querySelector('.chain-head').onclick=()=>blk.classList.toggle('open');
+    side.appendChild(blk);
+  }
+  // 未归类(月均价等)
+  const other=syms.filter(s=>!D.chains[D.prods[s].chain]);
+  if(other.length){
+    const blk=document.createElement('div'); blk.className='chain-block open';
+    blk.innerHTML=`<div class="chain-head"><span class="dot" style="background:#888"></span>其他<span class="cnt">${other.length}</span></div>`;
+    const body=document.createElement('div'); body.className='chain-body';
+    const chips=document.createElement('div'); chips.className='chips';
+    for(const s of other){ const c=document.createElement('span'); c.className='chip'; c.textContent=`${s} ${D.prods[s].cn}`; c.onclick=()=>select(s); chips.appendChild(c); }
+    body.appendChild(chips); blk.appendChild(body); side.appendChild(blk);
+  }
+}
+
+/* ============ 右侧卡片网格 ============ */
+let current='';
+let rangeKey='all';
+let sortBy='code';
+const fExch=new Set();      // 空集=不过滤
+const fChain=new Set();
+/* 交易所/大类 中文序 */
+const EXCH_ORDER=['上期所','上期能源','大商所','郑商所','中金所','广期所'];
+function fmtTurnover(x){
+  if(x==null) return '—';
+  if(x>=1e8) return (x/1e8).toFixed(1)+'亿';
+  if(x>=1e4) return (x/1e4).toFixed(1)+'万';
+  return String(Math.round(x));
+}
+/* 比较器: 返回负/零/正 */
+function cmpFn(){
+  const p=D.prods;
+  const chainIdx=c=>{ const i=chainOrder.indexOf(c); return i<0?999:i; };
+  const exchIdx=e=>{ const i=EXCH_ORDER.indexOf(e||''); return i<0?999:i; };
+  switch(sortBy){
+    case 'cn': return (a,b)=>p[a].cn.localeCompare(p[b].cn,'zh-Hans-CN')||a.localeCompare(b);
+    case 'chain': return (a,b)=>chainIdx(p[a].chain)-chainIdx(p[b].chain)||p[a].cn.localeCompare(p[b].cn,'zh-Hans-CN');
+    case 'exch': return (a,b)=>exchIdx(p[a].exch)-exchIdx(p[b].exch)||p[a].cn.localeCompare(p[b].cn,'zh-Hans-CN');
+    case 'turnover': return (a,b)=>(p[b].turnover||-1)-(p[a].turnover||-1);
+    default: return (a,b)=>a.localeCompare(b);
+  }
+}
+function filteredSyms(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  const hide=document.getElementById('hideDelisted').checked;
+  const hideZero=document.getElementById('hideZero').checked;
+  let list=syms.slice();
+  if(hide) list=list.filter(s=>!isDelisted(s));
+  if(hideZero) list=list.filter(s=>{ const t=D.prods[s].turnover; return t!=null&&t>0; });
+  if(fExch.size) list=list.filter(s=>fExch.has(D.prods[s].exch));
+  if(fChain.size) list=list.filter(s=>fChain.has(D.prods[s].chain));
+  if(q) list=list.filter(s=>s.toLowerCase().includes(q)||D.prods[s].cn.toLowerCase().includes(q));
+  list.sort(cmpFn());
+  return list;
+}
+/* 交易所/大类 过滤 chips 渲染 */
+function buildFilters(){
+  const exSet={}; for(const s of syms){ const e=D.prods[s].exch||'其他'; (exSet[e]=exSet[e]||0); exSet[e]++; }
+  const exEl=document.getElementById('fexch'); exEl.innerHTML='';
+  for(const e of EXCH_ORDER){ if(!exSet[e]) continue;
+    const t=document.createElement('span'); t.className='ftag'+(fExch.has(e)?' on':'');
+    t.textContent=`${e} ${exSet[e]}`;
+    t.onclick=()=>{ fExch.has(e)?fExch.delete(e):fExch.add(e); buildFilters(); buildGrid(); };
+    exEl.appendChild(t);
+  }
+  const chSet={}; for(const s of syms){ const c=D.prods[s].chain; (chSet[c]=chSet[c]||0); chSet[c]++; }
+  const chEl=document.getElementById('fchain'); chEl.innerHTML='';
+  for(const ck of Object.keys(D.chains).concat(['其他'])){ // 包含未归类
+    if(!chSet[ck]) continue;
+    if(ck==='其他'&&!chSet['其他']) continue;
+    const t=document.createElement('span'); t.className='ftag'+(fChain.has(ck)?' on':'');
+    const nm=D.chains[ck]?D.chains[ck].name.replace('产业链',''):ck;
+    t.textContent=`${nm} ${chSet[ck]}`;
+    t.onclick=()=>{ fChain.has(ck)?fChain.delete(ck):fChain.add(ck); buildFilters(); buildGrid(); };
+    chEl.appendChild(t);
+  }
+}
+/* 返回给定时间范围内收盘序列的起点下标: 早于 cutoff 的丢弃; 若全部早于 cutoff(品种早已退市) 则取最后一年 */
+function rangeStartIdx(bar, rkey){
+  const d=bar.d, n=d.length;
+  if(rkey==='all') return 0;
+  const cutoff=lastDate - +rkey*10000;
+  let lo=0, hi=n;                     // 二分找第一个 >= cutoff
+  while(lo<hi){ const mid=(lo+hi)>>1; if(d[mid]<cutoff) lo=mid+1; else hi=mid; }
+  if(lo>=n) return Math.max(0, n - Math.max(1, Math.floor(n/8)));  // 退市兜底: 取尾部≈1年
+  return lo;
+}
+/* 生成缩略图 SVG: 带首尾高低标注, 涨红跌绿(国际惯例绿涨? 此处 A 股习惯: 涨红跌绿) */
+function sparkSVG(s, rkey){
+  const bar=D.bars[s];
+  if(!bar||bar.c.length<2) return '<svg class="spark"></svg>';
+  const i0=rangeStartIdx(bar, rkey);
+  const c=bar.c.slice(i0), n=c.length;
+  if(n<2) return '<svg class="spark"></svg>';
+  let mn=Infinity,mx=-Infinity;
+  for(const v of c){ if(v<mn)mn=v; if(v>mx)mx=v; }
+  if(mn===mx){mn-=Math.abs(mn)*0.01||1;mx+=Math.abs(mx)*0.01||1;}
+  const W=190,H=34,PAD=2;
+  const X=i=>(W*i/(n-1)).toFixed(1), Y=v=>(PAD+(H-2*PAD)*(1-(v-mn)/(mx-mn))).toFixed(1);
+  let path='';
+  const step=Math.max(1,Math.floor(n/160));
+  for(let i=0;i<n;i+=step){ path+=(i?'L':'M')+X(i)+','+Y(c[i]); }
+  path+='L'+X(n-1)+','+Y(c[n-1]);
+  const up=c[n-1]>=c[0];
+  const col=up?'#e05c5c':'#4caf7d';   // 涨红跌绿
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`+
+    `<path d="${path}" fill="none" stroke="${col}" stroke-width="1.1"/></svg>`;
+}
+function buildGrid(){
+  const grid=document.getElementById('grid'); grid.innerHTML='';
+  const list=filteredSyms();
+  let n=0;
+  for(const s of list){
+    const p=D.prods[s];
+    n++;
+    const card=document.createElement('div'); card.className='card'+(s===current?' active':'');
+    const ch=D.chains[p.chain];
+    card.innerHTML=`
+      <span class="badge ch" style="background:${ch?ch.color:'#888'}">${ch?ch.name.slice(0,2):'其他'}</span>
+      <div class="sym">${s}${isDelisted(s)?'<span class="badge del">已退市</span>':''}${p.cut?'<span class="badge cut" title="数据已按合约变更点截断">截断</span>':''}</div>
+      <div class="cn">${p.cn}</div>
+      <div class="px">${fmtNum(p.last_close)}</div>
+      <div class="meta">${p.exch} · ${p.listed?fmtDate(p.listed).slice(0,7):'—'} 上市 · ${p.ndays} 个交易日</div>
+      <div class="meta">最新成交额 ${fmtTurnover(p.turnover)}</div>
+      ${sparkSVG(s, rangeKey)}`;
+    card.onclick=()=>select(s);
+    grid.appendChild(card);
+  }
+  document.getElementById('empty').style.display=n?'none':'block';
+  document.getElementById('stat').textContent=`共 ${n} 个品种`;
+}
+
+/* ============ 详情面板 ============ */
+function depRow(title, list, arrow){
+  if(!list.length) return '';
+  const chips=list.filter(x=>D.prods[x]).map(x=>{
+    const p=D.prods[x];
+    return `<span class="chip" style="cursor:pointer" onclick="select('${x}')">${x} ${p.cn}</span>`;
+  }).join('');
+  return `<div class="row"><h3 style="width:70px">${title}</h3>${arrow}${chips}</div>`;
+}
+/* 同花顺品种简介区块 */
+function thsBlock(s){
+  const t=D.prods[s].ths;
+  if(!t) return '';
+  const c=t.contract||{}, it=t.intro||{};
+  const rows=[['交易单位','交易单位'],['报价单位','报价单位'],['最小变动价位','最小变动价位'],
+    ['最低交易保证金/保证金标准','最低交易保证金'],['涨跌停幅度','涨跌停幅度'],
+    ['每日价格最大波动限制','每日价格最大波动限制'],['合约月份','合约月份'],
+    ['交易时间','交易时间'],['最后交易日','最后交易日'],['交割日期/最后交割日','交割日期'],
+    ['交割方式','交割方式'],['交割地点','交割地点'],['交割品级','交割品级'],
+    ['上市日期','上市日期'],['交易所','交易所'],['合约标的','合约标的'],['可交割国债','可交割国债']];
+  let kv='';
+  const seen=new Set();
+  rows.forEach(([label,key])=>{
+    if(seen.has(key)) return;
+    let v=c[key];
+    if(v==null){ // 同义词兜底
+      if(key==='最低交易保证金'&&c['合约保证金标准']) v=c['合约保证金标准'];
+      else if(key==='交割日期'&&c['最后交割日']) v=c['最后交割日'];
+    }
+    if(v==null) return;
+    seen.add(key);
+    kv+=`<div class="item"><div class="k">${label}</div><div class="v">${esc(String(v))}</div></div>`;
+  });
+  let introHtml='';
+  const introKeys=Object.keys(it);
+  if(introKeys.length){
+    introHtml=`<div class="ths-intro">`+introKeys.map(k=>
+      `<div class="ik">${esc(k)}</div><div class="iv">${esc(it[k])}</div>`).join('')+`</div>`;
+  }
+  const graphHtml=(function(){
+    const g=D.prods[s].graph;
+    if(!g||!g.nodes||!g.nodes.length) return '';
+    return `<div class="ths-sec"><h3>产业链图 <span class="ths-src">数据来源: 同花顺期货通</span></h3>${graphSVG(s)}</div>`;
+  })();
+  return `<div class="ths-sec">
+    <h3>品种简介 <span class="ths-src">数据来源: 同花顺期货通</span></h3>
+    ${introHtml}
+    <div class="kv">${kv}</div>
+  </div>${graphHtml}`;
+}
+function esc(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+/* 同花顺产业链图 (绝对定位布局 -> SVG 还原) */
+const BOX_COLORS={blue:['#eff3fc','#4765c4'],grey:['#f6f7f8','#bbbbbb'],
+  green:['#eef8f0','#5aab6a'],orange:['#fdf3e7','#d99b4a'],red:['#fdeeee','#c96a6a'],
+  yellow:['#fdf9e7','#c9b84a'],purple:['#f3effc','#8a6ac4'],cyan:['#eaf7f8','#4aa8b0']};
+function graphSVG(s){
+  const g=D.prods[s].graph;
+  if(!g||!g.nodes||!g.nodes.length) return '';
+  const U=50; // 1rem = 50px 基准
+  const PAD=6, LBL_H=26;
+  let maxR=0, maxB=0;
+  g.nodes.forEach(n=>{maxR=Math.max(maxR,n.left+n.w); maxB=Math.max(maxB,n.top+n.h);});
+  g.boxes.forEach(b=>{maxR=Math.max(maxR,b.left+b.w); maxB=Math.max(maxB,b.top+b.h);});
+  const W=maxR*U+PAD*2, H=maxB*U+PAD*2+LBL_H;
+  const boxSvg=g.boxes.map(b=>{
+    const [bg,bd]=BOX_COLORS[b.color]||BOX_COLORS.grey;
+    return `<rect x="${PAD+b.left*U}" y="${PAD+b.top*U}" width="${b.w*U}" height="${b.h*U}" rx="8" fill="${bg}" stroke="${bd}" stroke-opacity=".5"/>`+
+      `<text x="${PAD+b.left*U+12}" y="${PAD+b.top*U+20}" font-size="13" font-weight="600" fill="#666">${esc(b.name)}</text>`;
+  }).join('');
+  const nodeSvg=g.nodes.map(n=>{
+    const x=PAD+n.left*U, y=PAD+n.top*U, w=n.w*U, h=n.h*U;
+    const cur=n.cur;
+    const fill=cur?'#e05c5c':(w>300?'#dfe8f8':'#fff');
+    const stroke=cur?'#e05c5c':'#9db4d8';
+    const tc=cur?'#fff':'#333';
+    // 长文本按字宽截断 (CJK≈字号, ASCII≈0.55×字号)
+    const fs=n.name.length>16?11:13;
+    let avail=w-12, cut=n.name, total=0, truncated=false;
+    for(let i=0;i<n.name.length;i++){
+      const cw=n.name.charCodeAt(i)>255?fs:fs*0.55;
+      if(total+cw>avail){cut=n.name.slice(0,i)+'…'; truncated=true; break;}
+      total+=cw;
+    }
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="${fill}" stroke="${stroke}"/>`+
+      `<text x="${x+w/2}" y="${y+h/2+4}" font-size="${fs}" fill="${tc}" text-anchor="middle">${esc(cut)}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${boxSvg}${nodeSvg}</svg>`;
+}
+function select(s){
+  current=s;
+  const p=D.prods[s];
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c.dataset.sym===s));
+  document.querySelectorAll('.card').forEach(c=>c.classList.remove('active'));
+  buildGrid();
+  const det=document.getElementById('detail'); det.classList.add('show');
+  document.getElementById('mask').classList.add('show');
+  det.scrollTop=0;
+  const ch=D.chains[p.chain];
+  det.innerHTML=`
+    <div class="close" onclick="closeDetail()" title="关闭 (Esc)">×</div>
+    <h2>${s} <span class="cn">${p.cn} ${isDelisted(s)?'<span class="badge del">已退市</span>':''}${p.cut?'<span class="badge cut">合约变更已截断</span>':''}</span></h2>
+    <div style="color:var(--dim);margin-top:6px">${p.desc}</div>
+    <div class="kv">
+      <div class="item"><div class="k">交易所</div><div class="v">${p.exch||'—'}</div></div>
+      <div class="item"><div class="k">产业链</div><div class="v" style="color:${ch?ch.color:'#ccc'}">${ch?ch.name:'其他'}</div></div>
+      <div class="item"><div class="k">合约乘数</div><div class="v">${p.mult!=null?p.mult:'—'}</div></div>
+      <div class="item"><div class="k">最小变动</div><div class="v">${p.tick!=null?p.tick:'—'}</div></div>
+      <div class="item"><div class="k">保证金率(最新档)</div><div class="v">${fmtPct(p.margin)}</div></div>
+      <div class="item"><div class="k">开仓手续费(最新档)</div><div class="v">${p.open_comm!=null?fmtPct(p.open_comm):'—'}</div></div>
+      <div class="item"><div class="k">品种首只合约上市</div><div class="v">${p.listed?fmtDate(p.listed):'—'}</div></div>
+      <div class="item"><div class="k">99连续数据区间</div><div class="v">${fmtDate(p.first)} ~ ${fmtDate(p.last)}</div></div>
+      <div class="item"><div class="k">最新收盘(99)</div><div class="v">${fmtNum(p.last_close)}</div></div>
+      <div class="item"><div class="k">交易日数</div><div class="v">${p.ndays}</div></div>
+    </div>
+    ${p.cut?`<div style="margin-top:10px;padding:8px 10px;border:1px solid #3a3524;background:#1a1a14;border-radius:8px;font-size:12px;color:#c8b98a;line-height:1.7">
+      <b style="color:#f0c674">数据截断</b> · 原始 ${p.cut.raw_n} 个交易日，现保留 ${p.ndays} 个（${fmtDate(p.first)} ~ ${fmtDate(p.last)}）
+      ${p.cut.keep_from?`· 自 <b>${p.cut.keep_from}</b> 起（变化点之前全部丢弃）`:''}${p.cut.keep_from&&p.cut.last_active?'，':''}${p.cut.last_active?`· 截断至最后有成交日 <b>${p.cut.last_active}</b>`:''}
+      <div style="margin-top:4px;color:var(--dim)">${esc(p.cut.reason||'')}</div>
+    </div>`:''}
+    <svg id="chart"></svg>
+    <div class="deps">
+      <h3 style="margin-bottom:10px;font-size:14px;color:var(--text)">产业链位置</h3>
+      ${depRow('上游原料', p.up, '<span class="arrow">→ 本品种 →</span>')}
+      ${depRow('下游产品', p.down, '<span class="arrow">→ 本品种 →</span>')}
+      ${!p.up.length&&!p.down.length?'<div style="color:var(--dim);font-size:12px">该品种未标注直接上下游(或为源头/终端品种)</div>':''}
+    </div>
+    ${thsBlock(s)}`;
+  drawChart(s);
+}
+/* 关闭详情弹窗 */
+function closeDetail(){
+  document.getElementById('detail').classList.remove('show');
+  document.getElementById('mask').classList.remove('show');
+}
+
+function drawChart(s){
+  const bar=D.bars[s]; if(!bar) return;
+  const svg=document.getElementById('chart');
+  const W=svg.clientWidth||900, H=220, PL=60, PR=10, PT=14, PB=24;
+  const d=bar.d, c=bar.c, n=d.length;
+  let mn=Infinity,mx=-Infinity;
+  for(const v of c){ if(v<mn)mn=v; if(v>mx)mx=v; }
+  if(mn===mx){mn*=0.99;mx*=1.01;}
+  const X=i=>PL+(W-PL-PR)*i/(n-1), Y=v=>PT+(H-PT-PB)*(1-(v-mn)/(mx-mn));
+  let path='';
+  const step=Math.max(1,Math.floor(n/700));
+  for(let i=0;i<n;i+=step){ path+=(i?'L':'M')+X(i).toFixed(1)+','+Y(c[i]).toFixed(1); }
+  path+='L'+X(n-1).toFixed(1)+','+Y(c[n-1]).toFixed(1);
+  const ticks=4; let grid='';
+  for(let t=0;t<=ticks;t++){
+    const v=mn+(mx-mn)*t/ticks, y=Y(v);
+    grid+=`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="#232d3a"/>`
+        +`<text x="${PL-6}" y="${y+4}" fill="#8b98a8" font-size="10" text-anchor="end">${fmtNum(v)}</text>`;
+  }
+  const dt=[0,Math.floor(n/2),n-1].map(i=>`<text x="${X(i)}" y="${H-6}" fill="#8b98a8" font-size="10" text-anchor="middle">${fmtDate(d[i])}</text>`).join('');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=grid+dt+`<path d="${path}" fill="none" stroke="#4fc3f7" stroke-width="1.4"/>`;
+}
+
+/* ============ 初始化 ============ */
+document.getElementById('q').addEventListener('input',buildGrid);
+document.getElementById('hideDelisted').addEventListener('change',buildGrid);
+document.getElementById('hideZero').addEventListener('change',buildGrid);
+document.getElementById('rangeGroup').addEventListener('click',e=>{
+  const lab=e.target.closest('label[data-r]'); if(!lab) return;
+  rangeKey=lab.dataset.r;
+  document.querySelectorAll('#rangeGroup label').forEach(l=>l.classList.toggle('on',l===lab));
+  buildGrid();
+});
+document.getElementById('sortBy').addEventListener('change',e=>{ sortBy=e.target.value; buildGrid(); });
+buildSide(); buildFilters(); buildGrid();
+// 弹窗交互: 遮罩点击关闭 + Esc 关闭
+document.getElementById('mask').onclick=closeDetail;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeDetail(); });
+// 初始不自动弹出任何品种; 支持 ?focus=RB 直接打开品种弹窗
+(()=>{
+  const fs = new URLSearchParams(location.search).get('focus');
+  if(fs && D.prods[fs]) select(fs);
+})();
+</script>
+</body>
+</html>
